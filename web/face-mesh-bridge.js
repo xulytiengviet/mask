@@ -1,7 +1,7 @@
 /* Isolate legacy MediaPipe dynamic evaluation from the API key and main page. */
 (() => {
   "use strict";
-  const url = new URL("face-mesh-frame.html", document.currentScript.src);
+  const url = new URL("face-mesh-frame.html?v=0.1.2", document.currentScript.src);
   let frame, ready, id = 0;
   const pending = new Map();
   function initialize() {

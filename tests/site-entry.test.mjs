@@ -5,12 +5,12 @@ import {resolve} from "node:path";
 test("GitHub Pages main root serves interactive entry with local assets",()=>{
  const html=readFileSync("index.html","utf8");
  for(const m of html.matchAll(/(?:src|href)="(web\/[^"]+)"/g)) {
-   if(!m[1].includes("vendor/face_mesh/")) assert.ok(existsSync(resolve(m[1])),m[1]);
+   if(!m[1].includes("vendor/face_mesh/")) assert.ok(existsSync(resolve(m[1].split("?")[0])),m[1]);
  }
  assert.match(html,/id="avatarCanvas"/);
  assert.match(html,/id="chatInput"/);
- assert.match(html,/src="web\/transport.js"/);
- assert.match(html,/src="web\/app.js"/);
+ assert.match(html,/src="web\/transport.js(?:\?[^"]+)?"/);
+ assert.match(html,/src="web\/app.js(?:\?[^"]+)?"/);
  assert.ok(existsSync(".nojekyll"));
  const app=readFileSync("web/app.js","utf8");
  assert.match(app,/document\.currentScript\.src/);

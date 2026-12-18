@@ -1,4 +1,4 @@
-# MASK Web v0.1.1
+# MASK Web v0.1.2
 
 **Trợ lý AI tiếng Việt có avatar, giọng nói và hội thoại thời gian thực.**
 
