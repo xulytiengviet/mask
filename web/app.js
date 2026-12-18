@@ -114,6 +114,8 @@
   const MASTER_WIDTH = 7680;
   const MASTER_HEIGHT = 4320;
   const CYBERGIRL_TOKEN = ""; // MASK web never uses desktop credentials.
+  const DESKTOP_MODE = Boolean(document.querySelector('meta[name="mask-desktop-session"]')?.content);
+  const AI_PROVIDER = DESKTOP_MODE ? "DeepSeek" : "OpenRouter";
   let webKey = "";
   const CALIBRATION_STEPS = [
     { key: "leftEye", label: "Bấm tâm mắt bên trái ảnh" },
@@ -403,7 +405,7 @@
   }
 
   function configureRuntimeContext() {
-    ui.runtimeMode.textContent = "Web · Canvas" + (window.FaceMesh ? " + Face Mesh" : " · chỉnh tay");
+    ui.runtimeMode.textContent = (DESKTOP_MODE ? "Desktop · Canvas" : "Web · Canvas") + (window.FaceMesh ? " + Face Mesh" : " · chỉnh tay");
     ui.runtimeWarning.hidden = window.isSecureContext;
     return;
     /* Legacy runtime branch retained upstream. */
@@ -432,10 +434,10 @@
       const candidate = payload.api_key || webKey;
       if (!candidate || !payload.model) {
         ui.apiKey.focus();
-        throw new Error("Nhập khóa OpenRouter và tên mô hình để bật hội thoại AI.");
+        throw new Error(`Nhập khóa ${AI_PROVIDER} và tên mô hình để bật hội thoại AI.`);
       }
       webKey = candidate;
-      return {provider: "OpenRouter", model: payload.model};
+      return {provider: AI_PROVIDER, model: payload.model};
     }
     if (path === "/api/kiem-tra") {
       const controller = new AbortController();
@@ -814,8 +816,8 @@
         needsKey: true
       },
       openrouter: {
-        base: "https://openrouter.ai/api/v1",
-        model: "openrouter/free",
+        base: DESKTOP_MODE ? "https://api.deepseek.com" : "https://openrouter.ai/api/v1",
+        model: DESKTOP_MODE ? "deepseek-flash" : "openrouter/free",
         needsKey: true
       },
       ollama: {
@@ -841,7 +843,7 @@
     const keyNames = {
       openai: "OpenAI",
       gemini: "Gemini",
-      openrouter: "OpenRouter"
+      openrouter: AI_PROVIDER
     };
     ui.apiKey.placeholder = defaults.needsKey
       ? `Nhập khóa ${keyNames[provider]} · chỉ giữ trong RAM`
@@ -849,7 +851,7 @@
   }
 
   function updateOpenRouterVisibility() {
-    ui.openRouterSettings.hidden = ui.providerSelect.value !== "openrouter";
+    ui.openRouterSettings.hidden = DESKTOP_MODE || ui.providerSelect.value !== "openrouter";
   }
 
   async function loadCompanionConfig() {
@@ -891,7 +893,7 @@
       applyProviderDefaults(false);
       setCompanionStatus(
         "Chưa kết nối AI",
-        "Nhập khóa OpenRouter riêng của bạn để trò chuyện; avatar và đọc văn bản vẫn dùng được.",
+        `Nhập khóa ${AI_PROVIDER} riêng của bạn để trò chuyện; avatar và đọc văn bản vẫn dùng được.`,
         ""
       );
       try {
@@ -981,6 +983,7 @@
     const affection = Number(ui.affection.value);
     return [
       base,
+      ...(DESKTOP_MODE ? ["Trả lời như một cuộc nói chuyện tự nhiên bằng tiếng Việt: câu ngắn, có nhịp, phản hồi trực tiếp, ấm áp nhưng không giả nhận mình là người thật. Không tạo lệ thuộc, không khẳng định có cơ thể hay cảm xúc thật. Khi cần thiết nói rõ hạn chế. Tránh câu mở đầu máy móc."] : []),
       address,
       region,
       explanation,
@@ -1079,7 +1082,7 @@
     state.sendingChat = true;
     ui.sendChatButton.disabled = true;
     ui.sendChatButton.textContent = "Đang suy nghĩ…";
-    const previousHistory = state.chatHistory.slice(-12);
+    const previousHistory = state.chatHistory.slice(DESKTOP_MODE ? -24 : -12);
     appendChatMessage("user", message);
     state.chatHistory.push({ role: "user", content: message });
     ui.chatInput.value = "";
@@ -3360,6 +3363,18 @@
     ui.benchmarkTtsButton.addEventListener("click", benchmarkVietnameseTts);
     ui.sendChatButton.addEventListener("click", () => sendChat());
     ui.clearChatButton.addEventListener("click", clearChat);
+    $("#exportHistory")?.addEventListener("click", () => {
+      const body = state.chatHistory.map(m => `${m.role === "user" ? "Bạn" : "MASK"}: ${m.content}`).join("\n\n");
+      if (!body) return showToast("Chưa có hội thoại để xuất.");
+      const url = URL.createObjectURL(new Blob([body], {type:"text/plain;charset=utf-8"}));
+      const a = document.createElement("a"); a.href = url; a.download = "MASK-hoi-thoai.txt"; a.click(); setTimeout(() => URL.revokeObjectURL(url), 3000);
+    });
+    $("#desktopQuit")?.addEventListener("click", async () => {
+      stopAll(); webKey = ""; ui.apiKey.value = ""; state.chatHistory = [];
+      const session = document.querySelector('meta[name="mask-desktop-session"]')?.content;
+      try {await fetch("desktop/quit", {method:"POST",headers:{"X-MASK-Session":session},credentials:"omit"});} catch {}
+      document.body.replaceChildren(Object.assign(document.createElement("p"), {textContent:"MASK đã đóng phiên. Có thể đóng cửa sổ này."})); window.close();
+    });
     ui.clearMemoryButton.addEventListener("click", clearLongTermMemory);
     ui.modelProfileSelect.addEventListener("change", applyModelProfile);
     ui.providerSelect.addEventListener("change", () => {

@@ -1,0 +1,71 @@
+name: MASK Desktop Windows
+on:
+  push:
+    branches: [main]
+    paths:
+      - "mask_desktop*.go"
+      - "launcher_*.go"
+      - "go.mod"
+      - "index.html"
+      - "web/**"
+      - ".github/workflows/desktop.yml"
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: mask-desktop
+  cancel-in-progress: false
+jobs:
+  build:
+    runs-on: windows-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.23.x"
+          cache: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Test desktop proxy and web runtime
+        shell: pwsh
+        run: |
+          go test ./...
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          npm run check
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          npm test
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Build portable Windows x64 app
+        shell: pwsh
+        run: |
+          $env:GOOS="windows"
+          $env:GOARCH="amd64"
+          $env:CGO_ENABLED="0"
+          New-Item -ItemType Directory -Force dist | Out-Null
+          go build -trimpath -ldflags="-s -w -H=windowsgui" -o dist/MASK-Desktop-win-x64.exe .
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $proc=Start-Process -FilePath (Resolve-Path dist/MASK-Desktop-win-x64.exe) -ArgumentList '--self-test' -Wait -PassThru
+          if ($proc.ExitCode -ne 0) { throw "Embedded asset self-test failed" }
+          $sha=(Get-FileHash dist/MASK-Desktop-win-x64.exe -Algorithm SHA256).Hash.ToLower()
+          "$sha  MASK-Desktop-win-x64.exe" | Set-Content -Encoding ascii dist/SHA256SUMS.txt
+          Get-Item dist/MASK-Desktop-win-x64.exe | Select-Object Name,Length
+      - uses: actions/upload-artifact@v4
+        with:
+          name: MASK-Desktop-win-x64
+          path: dist/*
+      - name: Publish desktop v0.2.0
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          $tag="desktop-v0.2.0"
+          gh release view $tag --repo "$env:GITHUB_REPOSITORY" 2>$null
+          if ($LASTEXITCODE -eq 0) {
+            Write-Host "Release exists; refusing to overwrite a published version."
+            exit 0
+          }
+          gh release create $tag dist/MASK-Desktop-win-x64.exe dist/SHA256SUMS.txt --target "$env:GITHUB_SHA" --title "MASK Desktop v0.2.0" --notes "Windows x64 portable. DeepSeek Flash/Pro, Vietnamese conversation, local avatar and browser voices. Unsigned executable; verify SHA256SUMS.txt." --repo "$env:GITHUB_REPOSITORY"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
