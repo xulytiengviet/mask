@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="theme-color" content="#07111f">
     <meta name="description" content="MASK là trợ lý ảo tiếng Việt có khuôn mặt, giọng nói và hội thoại AI chạy trong Chrome hoặc Edge.">
-    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; media-src 'self' blob:; connect-src 'self' https://openrouter.ai; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; media-src 'self' blob:; connect-src 'self' https://openrouter.ai; worker-src 'self' blob:; frame-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
     <title>MASK — Trợ lý ảo tiếng Việt</title>
     <link rel="icon" href="web/icons/logo.svg" type="image/svg+xml">
     <link rel="stylesheet" href="web/styles.css">
@@ -226,7 +226,7 @@
 
             <div id="ttsPanel" class="tab-panel active" role="tabpanel">
               <label class="field-label" for="speechText">Nội dung tiếng Việt</label>
-              <textarea id="speechText" rows="5">Xin chào! Tôi là nhân vật ảo được tạo trực tiếp trong Microsoft Edge. Ảnh và tệp âm thanh do bạn chọn được xử lý cục bộ, không cần máy chủ riêng.</textarea>
+              <textarea id="speechText" rows="5">Xin chào! Tôi là trợ lý AI tiếng Việt của MASK Web. Ảnh và tệp âm thanh do bạn chọn được xử lý cục bộ, không cần máy chủ riêng.</textarea>
 
               <label class="field-label" for="voiceSelect">Giọng đọc có trên thiết bị</label>
               <select id="voiceSelect">
@@ -421,7 +421,7 @@
               <input id="autoSpeak" type="checkbox" checked>
               <span>
                 <strong>Tự phát câu trả lời</strong>
-                <small>Dùng Edge hoặc TTS cục bộ đã chọn và đồng bộ khẩu hình.</small>
+                <small>Dùng giọng đọc tiếng Việt có sẵn trong trình duyệt và đồng bộ khẩu hình.</small>
               </span>
             </label>
 
@@ -501,7 +501,7 @@
     </footer>
 
     <div id="toast" class="toast" role="status" aria-live="polite"></div>
-    <script src="web/vendor/face_mesh/face_mesh.js"></script>
+    <script src="web/face-mesh-bridge.js"></script>
     <script src="web/transport.js"></script>
     <script src="web/app.js"></script>
   </body>
