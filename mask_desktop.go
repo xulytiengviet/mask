@@ -105,8 +105,7 @@ func (p *proxy) ServeHTTP(w http.ResponseWriter,r *http.Request) {
 }
 func (p *proxy) chat(w http.ResponseWriter,r *http.Request) {
  key:=strings.TrimSpace(r.Header.Get("Authorization"))
- if !strings.HasPrefix(key,"Bearer ") || len(key)<=7 || len(key)>512 || strings.ContainsAny(key,"
-") {http.Error(w,"Thiếu khóa DeepSeek",401);return}
+ if !strings.HasPrefix(key,"Bearer ") || len(key)<=7 || len(key)>512 || strings.ContainsAny(key,"\r\n") {http.Error(w,"Thiếu khóa DeepSeek",401);return}
  r.Body=http.MaxBytesReader(w,r.Body,256<<10)
  var q chatRequest
  dec:=json.NewDecoder(r.Body);dec.DisallowUnknownFields()
