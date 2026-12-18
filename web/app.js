@@ -1308,9 +1308,8 @@
       state.image = image;
       state.avatarReady = true;
       setDefaultFaceGeometry();
-      setStage("Đang phân tích mặt", "Ảnh chân dung mặc định");
-      setDetectionStatus("Đang nhận diện ảnh mặc định", "Face Mesh đang khóa mắt, môi và tỷ lệ khuôn mặt.");
-      await detectFaceLandmarks(revision);
+      setStage("Avatar sẵn sàng", "Ảnh mặc định đã có sẵn mốc mắt và môi");
+      setDetectionStatus("Mốc khuôn mặt mặc định sẵn sàng", "Có thể nói ngay; bấm Nhận diện tự động nếu muốn dùng Face Mesh.", "success");
       if (!silent && revision === state.imageRevision) showToast("Đã khôi phục ảnh chân dung mặc định.");
     };
     image.onerror = () => {
@@ -1655,6 +1654,12 @@
     } catch (error) {
       if (revision !== state.imageRevision) return;
       console.error("Face detection failed:", error);
+      if (state.face?.source === "default") {
+        setDetectionStatus("Mốc mặc định sẵn sàng", "Nhận diện tự động chưa khả dụng; avatar vẫn dùng được bằng mốc đã thiết lập.", "success");
+        setStage("Avatar sẵn sàng", "Dùng mốc mắt và môi của ảnh mặc định");
+        showToast("Face Mesh chưa khả dụng: " + error.message, true);
+        return;
+      }
       const fileHint = window.location.protocol === "file:"
         ? " Hãy cài bằng edge://extensions để mô hình WASM hoạt động."
         : "";
@@ -2594,8 +2599,14 @@
     const utterance = new SpeechSynthesisUtterance(text);
     const voices = window.speechSynthesis.getVoices();
     const selected = voices.find((voice) => voice.voiceURI === ui.voiceSelect.value);
-    if (selected) utterance.voice = selected;
-    utterance.lang = selected?.lang || "vi-VN";
+    if (!selected || !selected.lang.toLowerCase().startsWith("vi")) {
+      setStage("Chưa có giọng tiếng Việt", "Hãy bật giọng vi-VN trong trình duyệt hoặc hệ điều hành");
+      setConversationPhase("idle");
+      showToast("Cần giọng vi-VN để đọc tiếng Việt.", true);
+      return;
+    }
+    utterance.voice = selected;
+    utterance.lang = selected.lang;
     utterance.rate = Number(ui.rate.value);
     utterance.pitch = Number(ui.pitch.value);
     utterance.volume = 1;
@@ -2650,7 +2661,10 @@
       return;
     }
     const allVoices = window.speechSynthesis.getVoices();
-    if (!allVoices.length) return;
+    if (!allVoices.length) {
+      ui.voiceSelect.replaceChildren(new Option("Chưa có giọng đọc trên trình duyệt", ""));
+      return;
+    }
 
     const voices = [...allVoices].sort((a, b) => {
       const aHoaiMy = /hoai\s*my|hoà?i\s*my/i.test(a.name) ? 1 : 0;
@@ -2677,7 +2691,9 @@
     if (bestVietnamese) {
       ui.voiceSelect.value = bestVietnamese.voiceURI;
     } else {
-      showToast("Không tìm thấy giọng vi-VN. Có thể cài thêm Vietnamese voice trong Windows Settings.", true);
+      ui.voiceSelect.prepend(new Option("Chưa có giọng tiếng Việt (vi-VN)", ""));
+      ui.voiceSelect.value = "";
+      showToast("Không tìm thấy giọng vi-VN. Hãy cài giọng tiếng Việt trên hệ điều hành hoặc thử Chrome/Edge khác.", true);
     }
   }
 

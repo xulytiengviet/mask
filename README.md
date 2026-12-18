@@ -36,3 +36,6 @@ Mở http://localhost:8080/ để phát triển. GitHub Pages dùng **Deploy fro
 ## Nguồn và giấy phép
 
 Từ [CyberGirl](https://github.com/xulytiengviet/CyberGirl), Copyright 2026 Long Ngo, MIT; giữ nguyên LICENSE và THIRD_PARTY_NOTICES.md. MediaPipe theo giấy phép riêng.
+
+### Avatar và môi trường trình duyệt
+Ảnh mẫu khởi động tức thì với mốc mắt/môi đã hiệu chỉnh; nhận diện tự động là tùy chọn cần WebGL. Bộ MediaPipe chạy trong iframe sandbox riêng không có quyền đọc khóa API từ trang chính; CSP trang chính không cho phép `unsafe-eval`. Trên trình duyệt không có WebGL, dùng Chỉnh 5 điểm cho ảnh riêng. Nếu không có giọng vi-VN, trang báo rõ thay vì chọn giọng ngoại ngữ.

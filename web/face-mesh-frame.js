@@ -13,6 +13,11 @@
     request = id;
     try {
       if (!mesh) {
+        // MediaPipe requires WebGL; fail early with a useful explanation on unsupported devices.
+        const probe = document.createElement("canvas");
+        const gl = probe.getContext("webgl2") || probe.getContext("webgl");
+        if (!gl) throw new Error("Trình duyệt hiện không hỗ trợ WebGL cho Face Mesh.");
+        gl.getExtension("WEBGL_lose_context")?.loseContext();
         const root = new URL("vendor/face_mesh/",location.href);
         mesh = new window.FaceMesh({locateFile: file => new URL(file,root).href});
         mesh.onResults(results => {

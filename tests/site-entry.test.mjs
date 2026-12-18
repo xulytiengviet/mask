@@ -17,3 +17,12 @@ test("GitHub Pages main root serves interactive entry with local assets",()=>{
  assert.match(app,/new URL\("characters.json", ASSET_ROOT\)/);
  assert.match(readFileSync("web/index.html","utf8"),/url=\.\.\//);
 });
+
+test("Face Mesh eval is isolated from main-page credentials",()=>{
+ const html=readFileSync("index.html","utf8");
+ assert.doesNotMatch(html,/'unsafe-eval'/);
+ assert.match(html,/web\/face-mesh-bridge.js/);
+ assert.match(readFileSync("web/face-mesh-bridge.js","utf8"),/setAttribute\("sandbox","allow-scripts"\)/);
+ assert.match(readFileSync("web/face-mesh-frame.html","utf8"),/'unsafe-eval'/);
+ assert.match(readFileSync("web/app.js","utf8"),/Avatar sẵn sàng/);
+});
