@@ -1,0 +1,508 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#07111f">
+    <meta name="description" content="MASK là trợ lý ảo tiếng Việt có khuôn mặt, giọng nói và hội thoại AI chạy trong Chrome hoặc Edge.">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; media-src 'self' blob:; connect-src 'self' https://openrouter.ai; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
+    <title>MASK — Trợ lý ảo tiếng Việt</title>
+    <link rel="icon" href="web/icons/logo.svg" type="image/svg+xml">
+    <link rel="stylesheet" href="web/styles.css">
+  </head>
+  <body>
+    <div class="ambient ambient-one" aria-hidden="true"></div>
+    <div class="ambient ambient-two" aria-hidden="true"></div>
+
+    <header class="app-header">
+      <a class="brand" href="#studio" aria-label="MASK">
+        <img src="web/icons/logo.svg" alt="" width="46" height="46">
+        <span>
+          <strong>MASK</strong>
+          <small>Trợ lý AI trực tuyến</small>
+        </span>
+      </a>
+
+      <div class="status-row" aria-label="Trạng thái công nghệ">
+        <span class="status-pill"><i class="status-dot"></i> Web online</span>
+        <span id="runtimeMode" class="status-pill">Web + Face Mesh</span>
+        <span class="status-pill status-private">Ảnh luôn ở trên máy</span>
+      </div>
+    </header>
+
+    <main id="studio" class="studio">
+      <section class="intro">
+        <div>
+          <p class="eyebrow">Nghe · Hiểu · Trả lời · Nhép môi</p>
+          <h1>Trợ lý AI có khuôn mặt,<br><span>nói tiếng Việt tự nhiên.</span></h1>
+          <p class="lede">
+            Chọn ảnh, trò chuyện bằng giọng Việt và kết nối mô hình AI qua OpenRouter.
+            Ảnh, mắt, khẩu hình và phần dựng hình luôn chạy cục bộ trên trình duyệt.
+          </p>
+        </div>
+        <div class="engine-card">
+          <span class="engine-icon" aria-hidden="true">⌁</span>
+          <div>
+            <small>Bộ máy thời gian thực</small>
+            <strong>Face Mesh + Web Speech + AI</strong>
+            <span id="capabilityText">Đang kiểm tra trình duyệt…</span>
+          </div>
+        </div>
+      </section>
+
+      <aside id="runtimeWarning" class="runtime-warning" role="alert" hidden>
+        <span aria-hidden="true">!</span>
+        <div>
+          <strong>Microphone cần kết nối HTTPS hoặc localhost.</strong>
+          <small>Mở trang MASK qua HTTPS.</small>
+        </div>
+      </aside>
+
+      <p class="web-note">Avatar và đọc văn bản dùng ngay. Để hội thoại AI, <a href="#apiSettings">nạp khóa OpenRouter cá nhân</a>. Microphone có thể gửi âm thanh tới dịch vụ nhận dạng của trình duyệt.</p>
+      <div class="workspace">
+        <section class="stage-panel" aria-label="Avatar và hội thoại thời gian thực">
+          <div class="stage-toolbar">
+            <div>
+              <span id="liveDot" class="live-dot"></span>
+              <strong id="stageStatus">Sẵn sàng</strong>
+              <small id="stageDetail">Ảnh mẫu đã được nạp</small>
+            </div>
+            <div class="toolbar-actions">
+              <span id="emotionChip" class="emotion-chip">Trung tính</span>
+              <button id="masterImageButton" class="text-button" type="button">Ảnh 8K</button>
+              <button id="recordWebmButton" class="text-button" type="button">Quay WebM</button>
+              <button id="resetButton" class="text-button" type="button">Đặt lại</button>
+              <button id="snapshotButton" class="text-button accent" type="button">Chụp PNG</button>
+            </div>
+          </div>
+
+          <div id="canvasShell" class="canvas-shell">
+            <canvas id="avatarCanvas" width="1280" height="720" aria-label="Avatar MASK thời gian thực 16:9"></canvas>
+            <div id="calibrationHint" class="calibration-hint" hidden>
+              <span>＋</span>
+              <strong id="calibrationText">Bấm tâm mắt trái</strong>
+            </div>
+            <div class="realtime-badge"><span aria-hidden="true">●</span> Face Mesh · 30 FPS</div>
+            <div class="privacy-badge"><span aria-hidden="true">⌾</span> Ảnh được xử lý cục bộ</div>
+          </div>
+
+          <div class="meter-card">
+            <div>
+              <small>Tín hiệu khẩu hình</small>
+              <strong id="signalLabel">IDLE</strong>
+            </div>
+            <div id="levelMeter" class="level-meter" aria-label="Mức âm thanh">
+              <i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i>
+            </div>
+          </div>
+
+          <section id="conversationDock" class="conversation-dock" aria-labelledby="conversationTitle">
+            <div class="conversation-heading">
+              <div>
+                <p class="eyebrow">Live Conversation</p>
+                <h2 id="conversationTitle">Trò chuyện trực tiếp với MASK</h2>
+              </div>
+              <output id="liveModeStatus" class="live-mode-status">Đang chờ người dùng</output>
+            </div>
+
+            <div class="conversation-grid">
+              <div class="conversation-history">
+                <div id="chatMessages" class="chat-messages" aria-live="polite" aria-label="Lịch sử hội thoại">
+                  <article class="chat-message assistant">
+                    <span>MASK</span>
+                    <p>Xin chào! Hãy bấm Chat live để nói hoặc nhập câu hỏi tiếng Việt ở bên cạnh.</p>
+                  </article>
+                </div>
+
+                <div class="transcript-card">
+                  <div class="transcript-heading">
+                    <span>Nhận dạng giọng Việt theo thời gian thực</span>
+                    <button id="copyTranscript" class="text-button" type="button">Sao chép</button>
+                  </div>
+                  <p id="transcriptText">Bản chép lời sẽ xuất hiện ở đây khi bật microphone.</p>
+                </div>
+              </div>
+
+              <div class="conversation-composer">
+                <div class="live-control-row">
+                  <button id="liveTalkButton" class="button live-button" type="button" aria-pressed="false">
+                    <span class="button-dot" aria-hidden="true"></span>
+                    Bắt đầu Chat live
+                  </button>
+                  <button id="recordVoiceButton" class="button secondary" type="button" aria-pressed="false">
+                    <span aria-hidden="true">●</span>
+                    Ghi âm
+                  </button>
+                  <output id="recordingTimer" class="recording-timer" aria-live="polite">00:00</output>
+                </div>
+
+                <div id="recordingPreview" class="recording-preview" hidden>
+                  <div>
+                    <strong>Bản ghi gần nhất</strong>
+                    <small>Chỉ nằm trong bộ nhớ trình duyệt cho đến khi xóa hoặc đóng ứng dụng.</small>
+                  </div>
+                  <audio id="recordedVoicePlayer" controls preload="metadata"></audio>
+                  <button id="deleteVoiceButton" class="text-button" type="button">Xóa bản ghi</button>
+                </div>
+
+                <label class="field-label" for="chatInput">Tin nhắn tiếng Việt</label>
+                <textarea id="chatInput" rows="4" placeholder="Nhập câu hỏi hoặc bấm Chat live để nói…"></textarea>
+                <div class="composer-actions">
+                  <small>Enter để gửi · Shift+Enter để xuống dòng</small>
+                  <div class="button-row">
+                    <button id="sendChatButton" class="button primary" type="button">Gửi và trả lời</button>
+                    <button id="clearChatButton" class="button icon-button" type="button" title="Xóa hội thoại" aria-label="Xóa hội thoại">⌫</button>
+                    <button id="clearMemoryButton" class="button secondary" type="button" disabled>
+                      Bộ nhớ chưa khả dụng
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </section>
+        </section>
+
+        <aside class="control-panel" aria-label="Bảng điều khiển">
+          <section class="control-section">
+            <div class="section-heading">
+              <span class="step-number">01</span>
+              <div>
+                <h2>Chọn khuôn mặt</h2>
+                <p>Ảnh chính diện, ánh sáng đều cho kết quả tốt nhất.</p>
+              </div>
+            </div>
+
+            <label id="dropZone" class="drop-zone" for="imageInput" tabindex="0">
+              <input id="imageInput" type="file" accept="image/png,image/jpeg,image/webp,image/gif" hidden>
+              <span class="upload-icon" aria-hidden="true">↥</span>
+              <span>
+                <strong>Thả ảnh hoặc bấm để chọn</strong>
+                <small>JPG, PNG, WebP · xử lý cục bộ</small>
+              </span>
+            </label>
+
+            <div class="button-row">
+              <button id="detectFaceButton" class="button primary" type="button">Nhận diện tự động</button>
+              <button id="calibrateButton" class="button secondary" type="button">Chỉnh 5 điểm</button>
+            </div>
+
+            <div id="faceDetectionStatus" class="detection-status" aria-live="polite">
+              <span class="detection-dot"></span>
+              <div>
+                <strong>Đang chuẩn bị Face Mesh</strong>
+                <small>Ảnh chân dung mặc định sẽ được nhận diện tự động.</small>
+              </div>
+            </div>
+
+            <label class="range-control" for="mouthSize">
+              <span>Độ mở khẩu hình <output id="mouthSizeValue">52%</output></span>
+              <input id="mouthSize" type="range" min="25" max="75" value="52">
+            </label>
+
+            <label class="range-control" for="faceMotion">
+              <span>Vi chuyển động gương mặt <output id="faceMotionValue">24%</output></span>
+              <input id="faceMotion" type="range" min="0" max="100" value="24">
+            </label>
+            <small class="privacy-note">
+              Ảnh tĩnh hỗ trợ môi, mắt, gaze và gesture đầu/thân nhẹ. Cử động bàn
+              tay quang thực cần avatar rig hoặc motion clip riêng.
+            </small>
+          </section>
+
+          <section class="control-section voice-section">
+            <div class="section-heading">
+              <span class="step-number">02</span>
+              <div>
+                <h2>Chọn nguồn giọng</h2>
+                <p>Phát tiếng Việt, chèn audio hoặc nói trực tiếp.</p>
+              </div>
+            </div>
+
+            <div class="tabs" role="tablist" aria-label="Nguồn giọng">
+              <button class="tab active" type="button" role="tab" aria-selected="true" data-tab="tts">Văn bản</button>
+              <button class="tab" type="button" role="tab" aria-selected="false" data-tab="audio">Âm thanh</button>
+              <button class="tab" type="button" role="tab" aria-selected="false" data-tab="mic">Microphone</button>
+            </div>
+
+            <div id="ttsPanel" class="tab-panel active" role="tabpanel">
+              <label class="field-label" for="speechText">Nội dung tiếng Việt</label>
+              <textarea id="speechText" rows="5">Xin chào! Tôi là nhân vật ảo được tạo trực tiếp trong Microsoft Edge. Ảnh và tệp âm thanh do bạn chọn được xử lý cục bộ, không cần máy chủ riêng.</textarea>
+
+              <label class="field-label" for="voiceSelect">Giọng đọc có trên thiết bị</label>
+              <select id="voiceSelect">
+                <option value="">Đang tải danh sách giọng…</option>
+              </select>
+              <small class="privacy-note">Âm thanh phát ra là giọng AI tổng hợp, không phải giọng người thật đang nói trực tiếp.</small>
+
+              <div class="dual-range">
+                <label class="range-control" for="rate">
+                  <span>Tốc độ <output id="rateValue">1.0×</output></span>
+                  <input id="rate" type="range" min="0.6" max="1.5" step="0.1" value="1">
+                </label>
+                <label class="range-control" for="pitch">
+                  <span>Cao độ <output id="pitchValue">1.0</output></span>
+                  <input id="pitch" type="range" min="0.6" max="1.4" step="0.1" value="1">
+                </label>
+              </div>
+
+              <div class="button-row">
+                <button id="speakButton" class="button primary" type="button">
+                  <span aria-hidden="true">▶</span> Phát và nhép môi
+                </button>
+                <button id="stopButton" class="button icon-button" type="button" title="Dừng phát" aria-label="Dừng phát">■</button>
+              </div>
+            </div>
+
+            <div id="audioPanel" class="tab-panel" role="tabpanel" hidden>
+              <label class="audio-picker" for="audioInput">
+                <input id="audioInput" type="file" accept="audio/*" hidden>
+                <span aria-hidden="true">♫</span>
+                <strong>Chọn tệp âm thanh</strong>
+                <small>MP3, WAV, M4A, OGG hoặc WebM</small>
+              </label>
+              <audio id="audioPlayer" controls preload="metadata"></audio>
+              <p class="micro-copy">Biên độ âm thanh được phân tích theo thời gian thực để điều khiển khẩu hình.</p>
+            </div>
+
+            <div id="micPanel" class="tab-panel" role="tabpanel" hidden>
+              <div class="mic-card">
+                <span id="micOrb" class="mic-orb" aria-hidden="true">●</span>
+                <div>
+                  <strong id="micTitle">Microphone đang tắt</strong>
+                  <small id="micHint">Edge sẽ hỏi quyền truy cập khi bạn bắt đầu.</small>
+                </div>
+              </div>
+              <button id="micButton" class="button primary full-width" type="button">Bắt đầu nhận giọng Việt</button>
+              <p class="micro-copy">Lời nói tạm thời được hiển thị ngay và chuyển động môi bám theo âm lượng thật.</p>
+            </div>
+          </section>
+
+          <section class="control-section assistant-section">
+            <div class="section-heading">
+              <span class="step-number">03</span>
+              <div>
+                <h2>Trò chuyện với MASK</h2>
+                <p>Chọn nhân vật và bộ não AI; ảnh không bao giờ được gửi tới API.</p>
+              </div>
+            </div>
+
+            <div id="companionStatus" class="companion-status" aria-live="polite">
+              <span class="detection-dot"></span>
+              <div>
+                <strong>Đang nạp MASK</strong>
+                <small>Nhập khóa riêng để kết nối AI.</small>
+              </div>
+            </div>
+
+            <div class="native-stack web-hidden" aria-label="Trạng thái companion cục bộ">
+              <span id="nativeVadStatus">VAD · chờ</span>
+              <span id="nativeSttStatus">Whisper · chờ</span>
+              <span id="nativeLlmStatus">GGUF · chờ</span>
+              <span id="nativeTtsStatus">TTS · chờ</span>
+            </div>
+            <output id="pipelineHealth" class="benchmark-result web-hidden">Health pipeline · đang chờ companion.</output>
+
+            <label class="field-label" for="characterSelect">Nhân vật</label>
+            <select id="characterSelect">
+              <option value="">Đang tải danh sách nhân vật…</option>
+            </select>
+
+            <div class="persona-grid">
+              <label>
+                <span class="field-label">Cách xưng hô</span>
+                <select id="addressMode">
+                  <option value="anh-em">Em · anh</option>
+                  <option value="toi-ban">Tôi · bạn</option>
+                  <option value="minh-ban">Mình · bạn</option>
+                </select>
+              </label>
+              <label>
+                <span class="field-label">Sắc thái vùng miền</span>
+                <select id="speechRegion">
+                  <option value="nam">Miền Nam</option>
+                  <option value="bac">Miền Bắc</option>
+                  <option value="trung">Miền Trung</option>
+                </select>
+              </label>
+              <label>
+                <span class="field-label">Kiểu giải thích</span>
+                <select id="explainStyle">
+                  <option value="concise">Ngắn gọn</option>
+                  <option value="step">Từng bước</option>
+                  <option value="technical">Kỹ thuật</option>
+                </select>
+              </label>
+            </div>
+
+            <div class="dual-range">
+              <label class="range-control" for="initiative">
+                <span>Mức chủ động <output id="initiativeValue">35%</output></span>
+                <input id="initiative" type="range" min="0" max="100" value="35">
+              </label>
+              <label class="range-control" for="affection">
+                <span>Độ tình cảm <output id="affectionValue">45%</output></span>
+                <input id="affection" type="range" min="0" max="100" value="45">
+              </label>
+            </div>
+            <small class="privacy-note">Tùy chỉnh tình cảm chỉ đổi giọng điệu; MASK vẫn minh bạch là AI và giữ ranh giới an toàn.</small>
+
+            <div class="api-settings" id="apiSettings">
+              <select id="modelProfileSelect" hidden><option value="custom">Tùy chỉnh</option></select>
+
+              <label class="field-label" for="providerSelect">Nhà cung cấp AI</label>
+              <select id="providerSelect"><option value="openrouter" selected>OpenRouter</option></select>
+
+              <label class="field-label" for="apiBaseUrl">Địa chỉ API</label>
+              <input id="apiBaseUrl" readonly type="url" value="https://openrouter.ai/api/v1" spellcheck="false">
+
+              <label class="field-label" for="apiModel">Tên mô hình</label>
+              <input id="apiModel" type="text" value="openrouter/free" spellcheck="false">
+
+              <label class="field-label" for="apiKey">Khóa API</label>
+              <input id="apiKey" type="password" autocomplete="off" placeholder="Chỉ giữ trong bộ nhớ của phiên chạy">
+              <small class="privacy-note">Khóa cá nhân chỉ nằm trong RAM của tab; gửi đến OpenRouter khi gọi AI. Dùng khóa giới hạn chi phí. <a href="https://openrouter.ai/keys" target="_blank" rel="noopener noreferrer">Tạo khóa</a>. Không nhập khóa của tổ chức.</small>
+
+              <div id="openRouterSettings" class="openrouter-settings" hidden>
+                <input id="openRouterReferer" type="hidden" value="https://xulytiengviet.github.io/mask/"><input id="openRouterTitle" type="hidden" value="MASK">
+                <label class="toggle-row compact" for="openRouterZdr">
+                  <input id="openRouterZdr" type="checkbox">
+                  <span>
+                    <strong>Chỉ dùng endpoint Zero Data Retention</strong>
+                    <small>Có thể làm giảm số nhà cung cấp khả dụng cho model.</small>
+                  </span>
+                </label>
+                <small class="privacy-note">Chỉ gửi văn bản hội thoại đến mô hình đã chọn.</small>
+              </div>
+            </div>
+
+            <details class="local-settings web-hidden">
+              <summary>Thiết lập companion cục bộ</summary>
+              <p>Chọn binary/model trên Windows. Đường dẫn chỉ lưu trong companion; ảnh không được chuyển qua kênh này.</p>
+
+              <label class="field-label" for="sileroPath">Silero VAD ONNX</label>
+              <input id="sileroPath" type="text" placeholder="C:\MASK\models\silero_vad.onnx" spellcheck="false">
+
+              <label class="field-label" for="whisperCliPath">whisper-cli.exe</label>
+              <input id="whisperCliPath" type="text" placeholder="C:\MASK\bin\whisper-cli.exe" spellcheck="false">
+
+              <label class="field-label" for="whisperModelPath">Mô hình Whisper</label>
+              <input id="whisperModelPath" type="text" placeholder="C:\MASK\models\ggml-small-q5_1.bin" spellcheck="false">
+
+              <label class="field-label" for="llamaServerPath">llama-server.exe</label>
+              <input id="llamaServerPath" type="text" placeholder="C:\MASK\bin\llama-server.exe" spellcheck="false">
+
+              <label class="field-label" for="ggufPath">Mô hình LLM GGUF</label>
+              <input id="ggufPath" type="text" placeholder="C:\MASK\models\qwen3-4b-q4_k_m.gguf" spellcheck="false">
+
+              <label class="field-label" for="ttsEngineSelect">Bộ đọc tiếng Việt</label>
+              <select id="ttsEngineSelect">
+                <option value="edge" selected>Microsoft Edge Web Speech · Hoài My ưu tiên</option>
+                <option value="windows-sapi">Windows SAPI · cục bộ</option>
+                <option value="piper">Piper/VITS ONNX · cục bộ</option>
+              </select>
+
+              <label class="field-label" for="ttsVoice">Tên giọng Windows SAPI</label>
+              <input id="ttsVoice" type="text" placeholder="Để trống để dùng giọng vi-VN mặc định" spellcheck="false">
+
+              <label class="field-label" for="piperPath">piper.exe · tùy chọn</label>
+              <input id="piperPath" type="text" placeholder="C:\MASK\bin\piper.exe" spellcheck="false">
+
+              <label class="field-label" for="piperModelPath">Mô hình Piper tiếng Việt · tùy chọn</label>
+              <input id="piperModelPath" type="text" placeholder="C:\MASK\models\vi_VN-voice.onnx" spellcheck="false">
+
+              <div class="button-row">
+                <button id="connectNativeButton" class="button secondary" type="button">Kết nối companion</button>
+                <button id="benchmarkTtsButton" class="button secondary" type="button">Benchmark TTS</button>
+              </div>
+              <output id="ttsBenchmarkResult" class="benchmark-result">Chưa chạy benchmark trên máy này.</output>
+            </details>
+
+            <label class="toggle-row" for="autoSpeak">
+              <input id="autoSpeak" type="checkbox" checked>
+              <span>
+                <strong>Tự phát câu trả lời</strong>
+                <small>Dùng Edge hoặc TTS cục bộ đã chọn và đồng bộ khẩu hình.</small>
+              </span>
+            </label>
+
+            <label class="toggle-row" for="voiceAutoSend">
+              <input id="voiceAutoSend" type="checkbox" checked>
+              <span>
+                <strong>Hội thoại giọng nói liên tục</strong>
+                <small>Tự gửi câu đã nhận dạng và mở lại microphone sau khi trả lời.</small>
+              </span>
+            </label>
+
+            <label class="toggle-row" for="fullDuplex">
+              <input id="fullDuplex" type="checkbox" checked>
+              <span>
+                <strong>Full-duplex và barge-in</strong>
+                <small>Microphone tiếp tục nghe khi AI nói; người dùng có thể ngắt lời.</small>
+              </span>
+            </label>
+
+            <label class="toggle-row" for="echoGuard">
+              <input id="echoGuard" type="checkbox" checked>
+              <span>
+                <strong>Chống vọng thông minh</strong>
+                <small>Nâng ngưỡng VAD khi TTS đang phát và loại câu lặp lại từ loa.</small>
+              </span>
+            </label>
+
+            <label class="toggle-row" for="memoryEnabled">
+              <input id="memoryEnabled" type="checkbox" disabled>
+              <span>
+                <strong>Bộ nhớ dài hạn · chưa hỗ trợ</strong>
+                <small>Web không lưu hội thoại dài hạn; lịch sử chỉ ở phiên hiện tại.</small>
+              </span>
+            </label>
+
+            <label class="toggle-row" for="emotionEnabled">
+              <input id="emotionEnabled" type="checkbox" checked>
+              <span>
+                <strong>Cảm xúc điều khiển gương mặt</strong>
+                <small>Câu trả lời tiếng Việt tác động tới gaze, chớp mắt và chuyển động đầu.</small>
+              </span>
+            </label>
+
+            <div class="button-row">
+              <button id="saveApiButton" class="button secondary" type="button">Nạp khóa vào phiên</button>
+              <button id="forgetKey" class="button secondary" type="button">Xóa khóa</button>
+              <button id="testApiButton" class="button secondary" type="button">Kiểm tra API</button>
+            </div>
+
+          </section>
+        </aside>
+      </div>
+
+      <section class="feature-strip" aria-label="Đặc điểm">
+        <article>
+          <span>01</span>
+          <div><strong>Không cần cài đặt</strong><small>Mở Chrome hoặc Edge qua HTTPS.</small></div>
+        </article>
+        <article>
+          <span>02</span>
+          <div><strong>Tiếng Việt Web Speech</strong><small>Nghe, nói và nhép môi vi-VN.</small></div>
+        </article>
+        <article>
+          <span>03</span>
+          <div><strong>API tùy chọn</strong><small>OpenRouter · khóa cá nhân.</small></div>
+        </article>
+        <article>
+          <span>04</span>
+          <div><strong>Ảnh riêng tư</strong><small>API chỉ nhận văn bản hội thoại.</small></div>
+        </article>
+      </section>
+    </main>
+
+    <footer>
+      <span>MASK Web v0.1.1 · từ CyberGirl</span>
+      <span>MIT License · Phát triển bởi Long Ngo</span>
+    </footer>
+
+    <div id="toast" class="toast" role="status" aria-live="polite"></div>
+    <script src="web/vendor/face_mesh/face_mesh.js"></script>
+    <script src="web/transport.js"></script>
+    <script src="web/app.js"></script>
+  </body>
+</html>

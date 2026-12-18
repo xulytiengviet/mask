@@ -1,8 +1,8 @@
-# MASK Web v0.1.0
+# MASK Web v0.1.1
 
 **Trợ lý AI tiếng Việt có avatar, giọng nói và hội thoại thời gian thực.**
 
-Mở [MASK Web](https://xulytiengviet.github.io/mask/) sau khi GitHub Pages triển khai. Không cần EXE, extension, localhost hay backend riêng.
+Mở [MASK Web](https://xulytiengviet.github.io/mask/) trực tiếp. Không cần EXE, extension, localhost hay backend riêng.
 
 ## Sử dụng
 
@@ -28,10 +28,10 @@ npm ci
 npm run vendor
 npm test
 npm run check
-python3 -m http.server 8080 --directory web
+python3 -m http.server 8080
 ```
 
-Mở http://localhost:8080/ để phát triển. Bản GitHub Pages dùng workflow .github/workflows/pages.yml (Settings → Pages → Source: GitHub Actions).
+Mở http://localhost:8080/ để phát triển. GitHub Pages dùng **Deploy from a branch → main → /(root)**. `index.html` ở gốc là giao diện duy nhất; `/web/` chuyển về gốc. Workflow `.github/workflows/pages.yml` kiểm thử và đồng bộ Face Mesh đã khóa phiên bản vào `web/vendor/face_mesh/`, trước khi xuất bản từ main. Không cần Jekyll.
 
 ## Nguồn và giấy phép
 

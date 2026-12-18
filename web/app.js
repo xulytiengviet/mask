@@ -109,7 +109,8 @@
   const ctx = ui.canvas.getContext("2d", { alpha: false });
   const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
   const AudioContextClass = window.AudioContext || window.webkitAudioContext;
-  const DEFAULT_IMAGE = "assets/default-avatar.webp";
+  const ASSET_ROOT = new URL(".", document.currentScript.src);
+  const DEFAULT_IMAGE = new URL("assets/default-avatar.webp", ASSET_ROOT).href;
   const MASTER_WIDTH = 7680;
   const MASTER_HEIGHT = 4320;
   const CYBERGIRL_TOKEN = ""; // MASK web never uses desktop credentials.
@@ -402,7 +403,7 @@
   }
 
   function configureRuntimeContext() {
-    ui.runtimeMode.textContent = "Web · Canvas + Face Mesh";
+    ui.runtimeMode.textContent = "Web · Canvas" + (window.FaceMesh ? " + Face Mesh" : " · chỉnh tay");
     ui.runtimeWarning.hidden = window.isSecureContext;
     return;
     /* Legacy runtime branch retained upstream. */
@@ -864,7 +865,7 @@
         fillNativeConfig(config);
         setNativeComponents(status.components, status.conversation, config);
         populateModelProfiles(await nativeRequest("registry"));
-        const response = await fetch("characters.json");
+        const response = await fetch(new URL("characters.json", ASSET_ROOT));
         const characters = await response.json();
         populateCharacters(
           Object.entries(characters).map(([id, value]) => ({ id, ...value }))
@@ -894,7 +895,7 @@
         ""
       );
       try {
-        const response = await fetch("characters.json");
+        const response = await fetch(new URL("characters.json", ASSET_ROOT));
         const characters = await response.json();
         populateCharacters(
           Object.entries(characters).map(([id, value]) => ({ id, ...value }))
@@ -1539,7 +1540,7 @@
   async function ensureFaceMesh() {
     if (state.faceMesh) return state.faceMesh;
     if (!window.FaceMesh) throw new Error("Face Mesh chưa được nạp.");
-    const root = new URL("vendor/face_mesh/", window.location.href);
+    const root = new URL("vendor/face_mesh/", ASSET_ROOT);
     const mesh = new window.FaceMesh({
       locateFile: (file) => new URL(file, root).href
     });
