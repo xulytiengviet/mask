@@ -17,3 +17,6 @@ Adapter `gpt-4o-mini-tts` phải hiển thị công bố rõ rằng âm thanh l�
 ## Qwen3-TTS, NumPy, SciPy và PyTorch
 
 Các adapter Python là tùy chọn và chỉ chứa mã tích hợp. Mô hình/thư viện phải được cài riêng và giữ nguyên giấy phép tương ứng.
+
+
+MASK Web distributes the pinned npm package `@mediapipe/face_mesh@0.4.1633559619` unchanged inside `web/vendor/face_mesh/`. License: Apache-2.0, see `web/vendor/face_mesh/LICENSE.txt`. MediaPipe copyright remains with its respective contributors. No browser API keys are included.
